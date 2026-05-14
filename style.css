@@ -1,0 +1,127 @@
+body {
+    font-family: sans-serif;
+    line-height: 1.6;
+    margin: 0;
+    padding: 0; /* Changed to 0 for full-width container */
+    background-color: #f4f4f4;
+    color: #333;
+}
+
+.page-container {
+    width: 95%; /* Or max-width: 1400px; for a fixed max width */
+    margin: 20px auto; /* Center the page container with some top/bottom margin */
+    padding: 20px;
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 0 15px rgba(0,0,0,0.1);
+}
+
+h1 { /* Global page title */
+    color: #333;
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+h2, h3 { /* Panel titles */
+    color: #444;
+    margin-top: 0; /* Remove default top margin for panel titles */
+    margin-bottom: 15px;
+    border-bottom: 1px solid #eee;
+    padding-bottom: 10px;
+}
+
+/* Main Layout: Flexbox for two columns */
+.main-layout {
+    display: flex;
+    gap: 20px; /* Space between the two panels */
+}
+
+.left-panel {
+    width: 40%; /* Adjust as needed, e.g., 350px for a fixed width */
+    padding: 20px;
+    background-color: #f9f9f9;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    box-sizing: border-box;
+    overflow-y: auto; /* Add scroll if content is too long */
+    max-height: 80vh; /* Example max height, adjust as needed */
+}
+
+.right-panel {
+    width: 60%; /* Adjust as needed, should complement left-panel width */
+    padding: 20px;
+    background-color: #f9f9f9;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    box-sizing: border-box;
+    display: flex; /* To allow easy centering or structuring of trame container */
+    flex-direction: column; /* Stack title and trame view vertically */
+}
+
+#trameViewContainer {
+    flex-grow: 1; /* Allows the trame container to take available space in the right panel */
+    border: 1px dashed #ccc; /* Placeholder border */
+    display: flex;
+    align-items: center; /* Center placeholder text vertically */
+    justify-content: center; /* Center placeholder text horizontally */
+    min-height: 400px; /* Ensure it has some height */
+    background-color: #fff;
+}
+
+/* Form Styling (mostly from previous version) */
+form div {
+    margin-bottom: 15px;
+}
+
+label {
+    display: block;
+    margin-bottom: 5px;
+    font-weight: bold;
+}
+
+input[type="number"],
+select {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    box-sizing: border-box;
+}
+
+button[type="submit"] {
+    display: block;
+    width: 100%;
+    padding: 10px 15px;
+    background-color: #5cb85c;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 16px;
+    margin-top: 10px; /* Added some margin */
+}
+
+button[type="submit"]:hover {
+    background-color: #4cae4c;
+}
+
+#statusArea {
+    margin-top: 25px;
+    padding-top: 15px;
+    border-top: 1px solid #eee;
+}
+
+#statusArea p {
+    margin: 5px 0;
+    font-size: 0.9em;
+}
+
+#jobError {
+    font-size: 0.9em;
+    margin-top: 5px;
+}
+
+#jobResults {
+    margin-top:10px;
+    font-size: 0.9em;
+}

@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HYFRACT Web Interface with Trame</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <style>
+        html, body { height: 100%; }
+        body {
+            font-family: 'Inter', sans-serif; margin: 0; background-color: #f7fafc; /* Tailwind gray-100 */
+            color: #2d3748; /* Tailwind gray-800 */ display: flex; flex-direction: column;
+        }
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #edf2f7; /* Tailwind gray-200 */ border-radius: 10px; }
+        ::-webkit-scrollbar-thumb { background: #a0aec0; /* Tailwind gray-500 */ border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #718096; /* Tailwind gray-600 */ }
+        
+        label { display: block; margin-bottom: 0.25rem; font-weight: 500; color: #4a5568; /* Tailwind gray-700 */ font-size: 0.875rem; /* text-sm */ }
+        input[type="number"], input[type="text"], select {
+            width: 100%; padding: 0.5rem 0.75rem; border: 1px solid #e2e8f0; /* Tailwind gray-300 */
+            border-radius: 0.375rem; box-shadow: inset 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+            font-size: 0.875rem; /* text-sm */
+        }
+        input[type="number"]:focus, input[type="text"]:focus, select:focus {
+            outline: none; border-color: #4299e1; /* Tailwind blue-500 */
+            box-shadow: 0 0 0 3px rgba(66, 153, 225, 0.4);
+        }
+        .action-button { /* Shared style for most buttons */
+            background-color: #3b82f6; /* Tailwind blue-600 */ color: white; font-weight: 600;
+            padding: 0.6rem 1.2rem; border-radius: 0.375rem;
+            transition: background-color 0.15s ease-in-out; cursor: pointer; border: none;
+            font-size: 0.875rem;
+        }
+        .action-button:hover { background-color: #2563eb; /* Tailwind blue-700 */ }
+        
+        .run-button { /* Specific for "Run" buttons */
+            background-color: #10b981; /* Tailwind emerald-500 */
+        }
+        .run-button:hover {
+            background-color: #059669; /* Tailwind emerald-600 */
+        }
+
+        .viz-button { /* Specific for "Visualize" buttons */
+            background-color: #6b7280; /* Tailwind gray-500 */
+        }
+        .viz-button:hover {
+            background-color: #4b5563; /* Tailwind gray-600 */
+        }
+
+        /* Main panel title */
+        h2.panel-title { 
+            font-size: 1.125rem; /* text-lg */
+            font-weight: 600; /* font-semibold */
+            margin-bottom: 1rem; 
+            padding-bottom: 0.75rem; 
+            border-bottom: 1px solid #e2e8f0; /* Tailwind gray-300 */
+            color: #1f2937; /* Tailwind gray-800 */
+            flex-shrink: 0; /* Prevent title from shrinking */
+        }
+        /* Section captions (h3) */
+        h3.section-caption { 
+            font-size: 1rem; /* text-base */
+            font-weight: 600; /* font-semibold */
+            margin-top: 1.75rem; 
+            margin-bottom: 1rem; 
+            padding-bottom: 0.5rem;
+            border-bottom: 1px dashed #d1d5db; /* Tailwind gray-400 dashed */
+            color: #111827; /* Tailwind gray-900 for more emphasis */
+        }
+        /* First section caption in the left panel has less top margin */
+        .left-panel-content > section:first-of-type > h3.section-caption {
+            margin-top: 0.25rem; 
+        }
+        /* Sub-headings for button groups */
+        h4.action-group-title {
+            font-weight: 500; /* font-medium */
+            color: #374151; /* Tailwind gray-700 */
+            margin-bottom: 0.75rem; 
+            text-align: center;
+            font-size: 0.95rem;
+            margin-top: 1.5rem; 
+        }
+    </style>
+</head>
+<body class="bg-slate-100">
+    <header class="bg-slate-800 text-white p-2 shadow-md flex-shrink-0 items-center">
+        <div class="mx-auto px-4"> <h2 class="text-2xl font-bold">Hydraulic Fracturing Simulator</h2>
+        </div>
+    </header>
+
+    <div class="page-container w-full p-4 flex-grow flex flex-col overflow-hidden">
+        <div class="main-layout grid grid-cols-1 md:grid-cols-12 gap-6 flex-grow min-h-0">
+            
+            <div class="left-panel md:col-span-3 bg-white p-6 rounded-lg shadow-lg flex flex-col overflow-hidden"> 
+                <h2 class="panel-title">Simulation Parameters & Actions</h2>
+                <div class="left-panel-content flex-grow overflow-y-auto pr-2 space-y-3 py-4"> 
+                    <section>
+                        <h3 class="section-caption">Initial Crack Configuration</h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="numCracks">Number of Cracks</label>
+                                <input type="number" id="numCracks" name="numCracks" value="2" max="4" min="1" class="w-full">
+                            </div>
+                            <div>
+                                <label for="crackInterval">Crack Interval (m)</label>
+                                <input type="number" id="crackInterval" name="crackInterval" value="10" step="any" min="0">
+                            </div>
+                        </div>
+                    </section>
+
+                    <section>
+                        <h3 class="section-caption">Material Properties</h3>
+                        <div class="mb-4">
+                            <label for="solidType">Type of Material</label>
+                            <select id="solidType" name="solidType" class="w-full">
+                                <option value="1" selected>Isotropic material</option>
+                                <option value="2">Cubic material</option>
+                                <option value="3">Transversely isotropic material</option>
+                                <option value="4">Orthotropic material</option>
+                                <option value="5">Monoclinic material</option>
+                                <option value="6">General anisotropic material</option>
+                            </select>
+                        </div>
+                        <div class="space-y-4">
+                            <div>
+                                <label for="materialConstants">Material Constants</label>
+                                <input type="text" id="materialConstants" name="materialConstants" value="17.24, 0.25">
+                            </div>
+                            <div>
+                                <label for="fractureToughness">Fracture Toughness (MPa·m<sup>0.5</sup>)</label> 
+                                <input type="number" id="fractureToughness" name="fractureToughness" value="1.0" step="any" min="0">
+                            </div>
+                        </div>
+                    </section>
+
+                    <section>
+                        <h3 class="section-caption">Fluid Properties</h3>
+                        <div class="mb-4">
+                            <label for="fluidTypeInput">Fluid Type</label>
+                            <select id="fluidTypeInput" name="fluidTypeInput" class="w-full">
+                                <option value="1">Newtonian</option>
+                                <option value="2" selected>Power Law</option>
+                            </select>
+                        </div>
+                        <div id="newtonianParamsDisplay" style="display:none;" class="space-y-2 mb-4">
+                            <label for="newtonianViscosity">Newtonian Viscosity (Pa·s)</label>
+                            <input type="number" id="newtonianViscosity" name="newtonianViscosity" step="any" value="0.1">
+                        </div>
+                        <div id="powerLawParamsDisplay" class="space-y-4 mb-4"> 
+                            <div>
+                                <label for="powerLawConsistency">PowerLaw Consistency (Pa·s<sup>n</sup>)</label>
+                                <input type="number" id="powerLawConsistency" name="powerLawConsistency" step="any" value="0.25">
+                            </div>
+                            <div>
+                                <label for="powerLawIndex">PowerLaw Index (n)</label>
+                                <input type="number" id="powerLawIndex" name="powerLawIndex" step="any" value="1.0">
+                            </div>
+                        </div>
+                        <div class="mb-4"> 
+                            <label for="injectionStrength">Injection Strength/Rate (m³/s)</label>
+                            <input type="number" id="injectionStrength" name="injectionStrength" value="0.01" step="any">
+                        </div>
+                    </section>
+
+                    <section>
+                        <h3 class="section-caption">Leak-off Properties</h3>
+                        <div class="mb-4"> 
+                            <label for="leakoffType">Leak-off Type</label>
+                            <select id="leakoffType" name="leakoffType" class="w-full">
+                                <option value="1">Constant Leakoff</option>
+                                <option value="2" selected>Carter's formula</option>
+                            </select>
+                        </div>
+                        <div> 
+                            <label for="leakoffConstants">Leak-off Constants</label>
+                            <input type="text" id="leakoffConstants" name="leakoffConstants" value="0.0">
+                        </div>
+                    </section>
+
+                    <section>
+                        <h3 class="section-caption">Simulation Control</h3>
+                        <div class="mb-6">
+                            <label for="totalSimulationSteps">Total Simulation/Output Steps</label>
+                            <input type="number" id="totalSimulationSteps" name="totalSimulationSteps" value="100" min="1" class="w-full">
+                        </div>
+                    </section>
+
+                    <section class="space-y-4 pt-4 border-t border-gray-300">
+                        <div>
+                            <h4 class="action-group-title">Fracturing Simulation</h4>
+                            <div class="flex space-x-2">
+                                <button id="runFracturingSimButton" type="button" class="flex-1 action-button run-button">Run Fracturing</button>
+                                <button id="vizFracturingButton" type="button" class="flex-1 action-button viz-button">Visualize Results</button>
+                            </div>
+                        </div>
+                        
+                        <div class="pt-4 mt-4 border-t border-gray-300">
+                            <h3 class="section-caption text-center">Production Parameters</h3>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label for="mediumPermeability">Medium Permeability (mD)</label>
+                                    <input type="number" id="mediumPermeability" name="mediumPermeability" value="10" step="any" min="0">
+                                </div>
+                                <div>
+                                    <label for="drawoutPressure">Drawout Pressure (MPa)</label>
+                                    <input type="number" id="drawoutPressure" name="drawoutPressure" value="30" step="any">
+                                </div>
+                                <div>
+                                    <label for="oilViscosity">Oil Viscosity (cP)</label>
+                                    <input type="number" id="oilViscosity" name="oilViscosity" value="250" step="any" min="0">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <h4 class="action-group-title mt-4">Production Simulation</h4>
+                            <div class="flex space-x-2">
+                                <button id="runProductionSimButton" type="button" class="flex-1 action-button run-button">Run Production</button>
+                                <button id="vizProductionButton" type="button" class="flex-1 action-button viz-button">Visualize Results</button>
+                            </div>
+                        </div>
+                    </section>
+                </div> 
+            </div>
+
+            <div class="middle-panel md:col-span-3 bg-white p-6 rounded-lg shadow-lg flex flex-col overflow-hidden"> 
+                <h2 class="panel-title">Monitoring & Status</h2>
+                <div class="flex-grow flex flex-col min-h-0"> 
+                    <div id="pressureCrackWidthFigureContainer" class="flex-shrink-0 mb-2">
+                         <h3 class="text-md font-medium mb-1 text-slate-700 text-center">Wellbore Crack Width Evolution</h3>
+                         <div id="pressureCrackWidthFigure" class="w-full min-h-[250px] bg-slate-50 border border-slate-300 rounded-md">
+                             <p class="text-center">   </p>
+                         </div>
+                    </div>
+                    
+                    <div id="statusArea" class="mt-auto pt-4 p-4 bg-slate-100 rounded-md border border-slate-200 flex-shrink-0">
+                        <h3 class="text-lg font-medium mb-2 text-slate-800">Status & Progress</h3>
+                        <p class="text-sm">Job ID: <span id="jobId" class="font-semibold">-</span></p>
+                        <p class="text-sm">Current Action: <span id="jobStatus" class="font-semibold">Idle</span></p>
+                        <div id="progressDisplay" class="mt-2" style="display: none;">
+                            <p class="text-sm">Progress: <span id="progressText" class="font-semibold">- / -</span></p>
+                            <div class="w-full bg-gray-200 rounded-full h-2.5 dark:bg-gray-700 my-1">
+                                <div id="progressBar" class="bg-blue-600 h-2.5 rounded-full transition-all duration-300 ease-out" style="width: 0%"></div>
+                            </div>
+                            <p class="text-sm text-right"><span id="progressPercent" class="font-semibold">0</span>%</p>
+                        </div>
+                        <div id="jobError" class="text-red-600 mt-2 text-sm"></div>
+                        <div id="jobResults" class="mt-2 text-sm"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="right-panel md:col-span-6 bg-white p-6 rounded-lg shadow-lg flex flex-col overflow-hidden"> 
+                <h2 class="panel-title">3D Visualization</h2>
+                <div id="trameViewContainer" class="flex-grow w-full min-h-0 border border-slate-300 rounded-md overflow-hidden">
+                    <iframe
+                        id="trameFrame"
+                        src="about:blank" 
+                        title="Trame Visualization"
+                        class="w-full h-full border-0"
+                        allowfullscreen
+                        sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
+                    >
+                        <p>Your browser does not support iframes.</p>
+                    </iframe>
+                </div>
+                <p class="text-xs text-slate-500 mt-2 flex-shrink-0">
+                    <!-- Note: The visualization above is loaded from a separate Trame application. -->
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <footer class="bg-slate-800 text-white p-1 text-sm mt-auto flex-shrink-0 flex flex-wrap justify-between items-center">
+        <p class="mr-auto my-1">&copy; <span id="currentYear"></span> Dr. Jing Hu (jinghu@utexas.edu). All rights reserved.</p>
+        
+        <div class="flag-counter-widget my-0"> 
+            <a href="https://www.flagcounter.me/details/fXu">
+                <img src="https://www.flagcounter.me/fXu/" alt="Flag Counter" style="height: 60px; width: auto;"> 
+                </a>
+                <!-- <img src="https://s11.flagcounter.me/count2/eUh/bg_transparent/txt_E0E0E0/border_transparent/columns_auto/maxflags_8/viewers_0/labels_0/pageviews_1/flags_1/" 
+                     alt="Flag Counter" 
+                     border="0" 
+                     style="vertical-align: middle; display: inline-block;"> -->
+            </a>
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log("Script loaded and DOM fully parsed.");
+
+            // Get references to all DOM elements
+            const jobIdSpan = document.getElementById('jobId');
+            const jobStatusSpan = document.getElementById('jobStatus');
+            const jobErrorDiv = document.getElementById('jobError');
+            const jobResultsDiv = document.getElementById('jobResults');
+            const trameFrame = document.getElementById('trameFrame');
+
+            const numCracksInput = document.getElementById('numCracks');
+            numCracksInput.addEventListener('input', () => {
+                const maxValue = 4;
+                if (numCracksInput.value > maxValue) {
+                    numCracksInput.value = maxValue;
+                }
+            });
+
+            const crackIntervalInput = document.getElementById('crackInterval');
+            const solidTypeSelect = document.getElementById('solidType');
+            const materialConstantsInput = document.getElementById('materialConstants');
+            const fractureToughnessInput = document.getElementById('fractureToughness');
+            const fluidTypeInput = document.getElementById('fluidTypeInput'); 
+            const injectionStrengthInput = document.getElementById('injectionStrength');
+            
+            const newtonianParamsDisplay = document.getElementById('newtonianParamsDisplay');
+            const newtonianViscosityInput = document.getElementById('newtonianViscosity');
+            
+            const powerLawParamsDisplay = document.getElementById('powerLawParamsDisplay'); 
+            const powerLawConsistencyInput = document.getElementById('powerLawConsistency');
+            const powerLawIndexInput = document.getElementById('powerLawIndex');
+            
+            const leakoffTypeSelect = document.getElementById('leakoffType');
+            const leakoffConstantsInput = document.getElementById('leakoffConstants');
+            // const totalSimulationStepsInput = document.getElementById('totalSimulationSteps');
+            
+            const totalSimulationStepsInput = document.getElementById('totalSimulationSteps');
+            totalSimulationStepsInput.addEventListener('input', () => {
+                const maxValue = 250;
+                if (totalSimulationStepsInput.value > maxValue) {
+                    totalSimulationStepsInput.value = maxValue;
+                }
+            });
+
+
+
+            const mediumPermeabilityInput = document.getElementById('mediumPermeability');
+            const drawoutPressureInput = document.getElementById('drawoutPressure');
+
+            const oilViscosityInput = document.getElementById('oilViscosity');
+
+            const runFracturingSimButton = document.getElementById('runFracturingSimButton');
+            const vizFracturingButton = document.getElementById('vizFracturingButton');
+            const runProductionSimButton = document.getElementById('runProductionSimButton');
+            const vizProductionButton = document.getElementById('vizProductionButton');
+            
+            const progressDisplayDiv = document.getElementById('progressDisplay');
+            const progressTextSpan = document.getElementById('progressText');
+            const progressBarDiv = document.getElementById('progressBar');
+            const progressPercentSpan = document.getElementById('progressPercent');
+
+            // Placeholder for figure update logic
+            // const pressureCrackWidthFigure = document.getElementById('pressureCrackWidthFigure');
+
+            let currentSimulationPollingInterval; 
+            // !!!!!!!!!!
+            let progressPollInterval; // Use this for the progress bar polling
+
+            // --- ADD THIS LINE ---
+            let plotPollInterval = null; // This will hold the ID of our plot timer
+
+
+            // --- STEP 1: ADD THE CALL HERE ---
+            // This will start the plot updating automatically as soon as the page is ready.
+            startPlotPolling();
+
+
+            // This is your existing code that starts the general status polling loop
+            const statusPollInterval = setInterval(updateStatus, 3000); 
+            updateStatus(); // Run once immediately
+
+
+
+            function toggleFluidParamsDisplay() {
+                if (!fluidTypeInput || !newtonianParamsDisplay || !powerLawParamsDisplay) {
+                    console.warn("Fluid parameter display elements not found.");
+                    return;
+                }
+                if (fluidTypeInput.value === '1') { 
+                    newtonianParamsDisplay.style.display = 'block';
+                    powerLawParamsDisplay.style.display = 'none';
+                } else { 
+                    newtonianParamsDisplay.style.display = 'none';
+                    powerLawParamsDisplay.style.display = 'block';
+                }
+            }
+            
+            if (fluidTypeInput) {
+                fluidTypeInput.addEventListener('change', toggleFluidParamsDisplay);
+                toggleFluidParamsDisplay(); 
+            }
+
+            const currentYearSpan = document.getElementById('currentYear');
+            if (currentYearSpan) { currentYearSpan.textContent = new Date().getFullYear(); }
+
+            function updateProgressDisplay(currentStep, totalSteps) {
+                if (!progressDisplayDiv || !progressTextSpan || !progressBarDiv || !progressPercentSpan) return;
+                progressDisplayDiv.style.display = 'block';
+                currentStep = Math.max(0, currentStep);
+                totalSteps = Math.max(1, totalSteps); 
+                const percentage = Math.min(100, Math.max(0, (currentStep / totalSteps) * 100));
+                
+                progressTextSpan.textContent = `${currentStep} / ${totalSteps}`;
+                progressBarDiv.style.width = `${percentage.toFixed(0)}%`;
+                progressPercentSpan.textContent = percentage.toFixed(0);
+            }
+
+            function resetProgressDisplay(message = "Idle", totalSteps = 0) {
+                if (!progressDisplayDiv || !progressTextSpan || !progressBarDiv || !progressPercentSpan) return;
+                if (jobStatusSpan) jobStatusSpan.textContent = message;
+                
+                if (totalSteps > 0) {
+                    progressTextSpan.textContent = `0 / ${totalSteps}`;
+                    progressPercentSpan.textContent = '0';
+                } else {
+                    progressTextSpan.textContent = '- / -';
+                    progressPercentSpan.textContent = '0';
+                }
+                progressBarDiv.style.width = '0%';
+
+                if (message === "Idle" || message.includes("Complete") || message.includes("Failed") || message.includes("Error")) { 
+                    if (totalSteps === 0 && message === "Idle") {
+                        progressDisplayDiv.style.display = 'none'; 
+                    }
+                } else { 
+                    progressDisplayDiv.style.display = 'block'; 
+                }
+            }
+            resetProgressDisplay(); 
+
+
+            /**
+            * Stops the plot data polling timer if it is active.
+            */
+            function stopPlotPolling() {
+                if (plotPollInterval) {
+                    clearInterval(plotPollInterval); // Use the ID to stop the timer
+                    plotPollInterval = null; // Reset the variable
+                    console.log("Stopped polling for wellbore plot data.");
+                }
+            }
+
+            /**
+            * Safely starts the plot data polling.
+            * It stops any previous timer, updates the plot immediately,
+            * and then starts a new 2-second timer.
+            */
+            function startPlotPolling() {
+                // 1. Safety first: stop any old timer.
+                stopPlotPolling();
+                
+                // 2. Run once immediately for instant user feedback.
+                plotWellboreData();
+                
+                // 3. Start the new timer and save its ID.
+                plotPollInterval = setInterval(plotWellboreData, 4000);
+                console.log("Started polling for wellbore plot data every 2 seconds.");
+            }
+
+
+            /**
+            * Gathers production parameters from the UI and calls the production simulation API.
+            * This is a dedicated function for the "Run Production" button.
+            */
+            async function runProductionSimulation() {
+                const simType = "Production Simulation";
+                const endpoint = '/api/run-production-simulation';
+
+                // --- 1. Update UI to show submission status ---
+                if (jobStatusSpan) jobStatusSpan.textContent = `Submitting ${simType}...`;
+                if (jobIdSpan) jobIdSpan.textContent = '-';
+                if (jobErrorDiv) jobErrorDiv.textContent = '';
+                if (jobResultsDiv) jobResultsDiv.textContent = '';
+
+                // --- 2. Gather the payload from the input fields ---
+                const payload = {
+                    simulation_type: "production",
+                    medium_permeability: parseFloat(mediumPermeabilityInput.value),
+                    oil_viscosity: parseFloat(oilViscosityInput.value),
+                    drawout_pressure: parseFloat(drawoutPressureInput.value),
+                    num_cracks: parseInt(numCracksInput.value),
+                };
+
+                console.log(`${simType} Parameters to send to ${endpoint}:`, payload);
+
+                // --- 3. Perform the API call using fetch ---
+                try {
+                    const response = await fetch(endpoint, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        // Handle HTTP errors (like 404, 500)
+                        const errorText = await response.text();
+                        throw new Error(`HTTP error! status: ${response.status} - ${errorText}`);
+                    }
+
+                    const result = await response.json();
+                    console.log(`${simType} API call successful. Server response:`, result);
+
+                    // --- 4. Update UI with results from the server ---
+                    if (result) {
+                        if (jobStatusSpan) jobStatusSpan.textContent = result.message || `${simType} Submitted Successfully`;
+                        if (jobIdSpan && result.job_id) jobIdSpan.textContent = result.job_id;
+                    } else {
+                        if (jobStatusSpan) jobStatusSpan.textContent = `${simType} Submitted (No Response Body)`;
+                    }
+
+                } catch (error) {
+                    console.error(`Error during ${simType} API call:`, error);
+                    if (jobStatusSpan) jobStatusSpan.textContent = `${simType} API Error`;
+                    if (jobErrorDiv) jobErrorDiv.textContent = error.message || `Failed to connect or process the request.`;
+                }
+            }
+
+
+
+
+
+
+
+
+
+
+
+            async function runSimulationAPI(endpoint, payload, simType) {
+                if (jobStatusSpan) jobStatusSpan.textContent = `Submitting ${simType}...`;
+                if (jobIdSpan) jobIdSpan.textContent = '-';
+                if (jobErrorDiv) jobErrorDiv.textContent = '';
+                if (jobResultsDiv) jobResultsDiv.textContent = '';
+                
+                const totalSteps = parseInt(totalSimulationStepsInput.value) || 100; 
+                
+
+
+                console.log(`${simType} Parameters to send to ${endpoint}:`, payload);
+
+                try {
+                    const response = await fetch(endpoint, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify(payload) 
+                    });
+
+
+                    // --- THIS IS THE NEW LOGIC ---
+                    // Check specifically for the "Conflict" error
+                    if (response.status === 409) {
+                        const errorData = await response.json(); // Get the error details
+                        // Show a popup alert with the message from the server
+                        alert(`Warning: ${errorData.detail}`); 
+                        //// Reset the status to Idle since the request was rejected
+                        //jobStatusSpan.textContent = 'Idle'; 
+                        return; // Stop the function here
+                    }
+                    // --- END OF NEW LOGIC ---
+
+
+
+                    if (!response.ok) {
+                        let errorData = { detail: `HTTP error! status: ${response.status} ${response.statusText}` };
+                        try {
+                            const serverError = await response.json();
+                            errorData.detail = serverError.detail || errorData.detail; 
+                            if (serverError.details) errorData.details = serverError.details;
+                            if (serverError.stdout) errorData.stdout = serverError.stdout;
+
+                        } catch (e) {
+                            console.warn("Could not parse error response as JSON:", e);
+                        }
+                        let detailedErrorMessage = errorData.detail;
+                        if(errorData.details) detailedErrorMessage += ` Server Details: ${JSON.stringify(errorData.details)}`;
+                        if(errorData.stdout) detailedErrorMessage += ` Server Stdout: ${errorData.stdout}`;
+
+                        throw new Error(detailedErrorMessage);
+                    }
+
+                    const result = await response.json(); 
+                    console.log(`${simType} API call successful. Server response:`, result);
+
+                    if (jobStatusSpan) jobStatusSpan.textContent = result.message || `${simType} Submitted Successfully`;
+                    if (jobIdSpan && result.job_id) jobIdSpan.textContent = result.job_id;
+                    
+                    if (jobResultsDiv) {
+                        let resultsHTML = `<p>${result.message || 'Request processed.'}</p>`;
+                        if (result.dat_file_path) {
+                            resultsHTML += `<p>Parameters saved to: ${result.dat_file_path}</p>`;
+                        }
+                        if (result.output) { 
+                            resultsHTML += `<h4>Server Output:</h4><pre class="bg-gray-100 p-2 rounded text-xs">${result.output}</pre>`;
+                        }
+                        jobResultsDiv.innerHTML = resultsHTML;
+                    }
+                    
+
+                } catch (error) {
+                    console.error(`Error during ${simType} API call:`, error);
+                    if (jobStatusSpan) jobStatusSpan.textContent = `${simType} API Error`;
+                    if (jobErrorDiv) jobErrorDiv.textContent = error.message || `Failed to connect or process ${simType}. Check console for details.`;
+                    resetProgressDisplay(`${simType} API Error`);
+                    // if (progressDisplayDiv && !showProgress) progressDisplayDiv.style.display = 'none';
+                    
+                }
+            }
+            
+            if (runFracturingSimButton) {
+                runFracturingSimButton.addEventListener('click', () => {
+                    const payload = { 
+                        simulation_type: "fracturing",
+                        num_cracks: parseInt(numCracksInput.value),
+                        crack_interval: parseFloat(crackIntervalInput.value),
+                        solid_type: solidTypeSelect.value,
+                        material_constants: materialConstantsInput.value,
+                        fracture_toughness: parseFloat(fractureToughnessInput.value),
+                        fluid_type: fluidTypeInput.value, 
+                        injection_strength: parseFloat(injectionStrengthInput.value),
+                        leakoff_type: leakoffTypeSelect.value,
+                        leakoff_constants: leakoffConstantsInput.value,
+                        total_steps: parseInt(totalSimulationStepsInput.value)
+                    };
+                    if (fluidTypeInput.value === '1') { 
+                        payload.newtonian_viscosity = parseFloat(newtonianViscosityInput.value);
+                    } else { 
+                        payload.power_law_consistency = parseFloat(powerLawConsistencyInput.value);
+                        payload.power_law_index = parseFloat(powerLawIndexInput.value);
+                    }
+                    
+                    //!!!!
+                    stopPlotPolling();
+                    startPlotPolling();
+
+
+                    runSimulationAPI('/api/run-fracturing-simulation-prep', payload, "Fracturing Simulation", true);
+
+                    <!-- //!!!!!!!!!!!!!!!!!!
+                    // --- CORRECTION: START POLLING FOR PROGRESS ---
+                    // 1. Clear any previous polling timer that might be running
+                    if (progressPollInterval) {
+                        clearInterval(progressPollInterval);
+                    }
+
+                    const totalSteps = payload.total_steps;
+                    
+                    // 2. Start a new timer to call checkProgress every 2 seconds (2000 ms)
+                    progressPollInterval = setInterval(() => {
+                        checkProgress(totalSteps);
+                    }, 2000);
+                    //!!!!!!!!!!!!!!!!!! -->
+
+                    if (trameFrame) trameFrame.src = trameFrame.src; 
+                });
+            }
+
+            const defaultTrameUrl = "/trame/"
+            if (vizFracturingButton) {
+                vizFracturingButton.addEventListener('click', () => {
+
+
+                    console.log("Visualize Fracturing button clicked.");
+                    alert("Fracturing visualization Updated.");
+                    if (trameFrame) trameFrame.src = defaultTrameUrl; 
+
+                    <!-- !!!!!!!!!!!!!!!!!!!!!!! -->
+                    // --- ADD THIS LINE ---
+                    // Call the function to draw the pressure/width plot
+                    plotWellboreData();
+                    // --------------------
+                });
+            }
+
+            if (runProductionSimButton) {
+                runProductionSimButton.addEventListener('click', () => {
+                    const payload = {
+                        simulation_type: "production",
+                        medium_permeability: parseFloat(mediumPermeabilityInput.value),
+                        oil_viscosity: parseFloat(oilViscosityInput.value),
+                        drawout_pressure: parseFloat(drawoutPressureInput.value),
+                        num_cracks: parseInt(numCracksInput.value),
+                    };
+
+                    
+                    runSimulationAPI('/api/run-production-simulation', payload, "Production Simulation", true); 
+                });
+            }
+
+            if (vizProductionButton) {
+                vizProductionButton.addEventListener('click', () => {
+                    console.log("Visualize Production button clicked.");
+                    alert("Production visualization Updated.");
+                     if (trameFrame) trameFrame.src = trameFrame.src; 
+                });
+            }
+            
+            <!-- //!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+            // Place this new function in your script
+            function checkProgress(totalSteps) {
+                fetch('/api/simulation-progress')
+                    .then(response => response.json())
+                    .then(data => {
+                        const currentStep = data.current_step;
+                        console.log(`Progress check: Step ${currentStep} of ${totalSteps}`);
+                        
+                        // Use your existing function to update the UI
+                        updateProgressDisplay(currentStep, totalSteps);
+
+                        // If the simulation is complete, stop polling
+                        if (currentStep >= totalSteps) {
+                            clearInterval(progressPollInterval);
+                            jobStatusSpan.textContent = "Fracturing Simulation Complete";
+                            console.log("Polling stopped: Simulation finished.");
+                        }
+                    })
+                    .catch(err => {
+                        console.error("Error checking progress:", err);
+                        // Optional: stop polling on error
+                        clearInterval(progressPollInterval); 
+                    });
+            }
+            //!!!!!!!!!!!!!!!!!!!!!!!!!!!! -->
+
+            // --- STEP 2: ADD the new `updateStatus` function ---
+            function updateStatus() {
+                // This function asks the server for the complete status and updates the UI accordingly.
+                fetch('/api/simulation-status')
+                    .then(response => {
+                        if (!response.ok) throw new Error('Network response was not ok.');
+                        return response.json();
+                    })
+                    .then(data => {
+                        const status = data.status;
+                        const jobId = data.job_id;
+
+                        jobIdSpan.textContent = jobId || '-';
+                        jobStatusSpan.textContent = status;
+
+                        if (status === 'Running1') {
+                            updateProgressDisplay(data.current_step, data.total_steps);
+                            jobStatusSpan.textContent = "HF Simulation Running";
+                        } else if (status === 'Running2') {
+                            updateProgressDisplay(data.total_steps, data.total_steps);
+                            jobStatusSpan.textContent = "Production Simulation Running...";
+                            progressTextSpan.textContent = '- / -';
+                            progressPercentSpan.textContent = 'NA';
+                            // progressPercentSpan.textContent = ' '; 
+                                      
+                        } else if (status === 'Finished1') {
+                            updateProgressDisplay(data.total_steps, data.total_steps);
+                            jobStatusSpan.textContent = "HF Simulation Finished";
+                        } else if (status === 'Finished2') {
+                        jobStatusSpan.textContent = "Production Simulation Finished!";
+                        } else if (status === 'ProdDone') {
+
+                            // Create a small async function to handle the file fetching
+                            const fetchDrawout = async () => {
+                                try {
+                                    // Use await to wait for the fetch to complete
+                                    const response = await fetch('/results/drawout');
+                                    if (!response.ok) {
+                                        throw new Error(`Server responded with ${response.status}`);
+                                    }
+                                    // Use await to wait for the text content
+                                    const drawoutContent = await response.text();
+                                    
+                                    // Update the UI with the result
+                                    jobStatusSpan.textContent = "Production Simulation. Drawout rate (m³/s): " + drawoutContent;
+                                } catch (error) {
+                                    console.error("Error fetching drawout.txt:", error);
+                                    jobStatusSpan.textContent = "Production finished. Could not fetch drawout rate.";
+                                }
+                            };
+                            fetchDrawout(); // Call the async function
+                        } else { // 'Idle'
+                            resetProgressDisplay("Idle");
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error fetching simulation status:', error);
+                        jobStatusSpan.textContent = 'Error (Connection)';
+                        resetProgressDisplay("Error (Connection)");
+                    });
+            }
+
+
+
+            function plotWellboreData() {
+                const plotContainer = document.getElementById('pressureCrackWidthFigure');
+                if (!plotContainer) {
+                    console.error("Plot container not found!");
+                    return;
+                }
+
+                // Display a loading message
+                plotContainer.innerHTML = '<p class="text-center text-slate-500">Loading plot data...</p>';
+
+                // 1. Start the fetch request. It returns a Promise.
+                fetch('/api/get-wellbore-data', { method: 'POST' })
+                    // 2. The first .then() handles the Response object.
+                    .then(response => {
+                        // If the response is not OK, we need to handle the error.
+                        // We parse the error JSON and throw an error to trigger the .catch() block.
+                        if (!response.ok) {
+                            return response.json().then(errorResult => {
+                                throw new Error(errorResult.detail || `Failed to fetch data: ${response.statusText}`);
+                            });
+                        }
+                        // If the response is OK, we return the promise for the parsed data.
+                        return response.json();
+                    })
+                    // 3. The second .then() receives the 'data' from the resolved promise above.
+                    .then(data => {
+                        // Clear the loading message
+                        plotContainer.innerHTML = '';
+
+                        // Create traces for Plotly
+                        const trace1 = {
+                            x: data.time,
+                            y: data.width1,
+                            mode: 'lines+markers',
+                            name: 'Crack 1 Width',
+                            line: {color: '#1f77b4', width: 2}, // Blue
+                            marker: {size: 5}
+                        };
+
+                        const trace2 = {
+                            x: data.time,
+                            y: data.width2,
+                            mode: 'lines+markers',
+                            name: 'Crack 2 Width',
+                            line: {color: '#ff7f0e', width: 2}, // Orange
+                            marker: {size: 5}
+                        };
+                        
+                        const layout = {
+                            title: 'Wellbore Crack Width Evolution Over Time',
+                            xaxis: {
+                                title: 'Time (s)',
+                                gridcolor: '#e2e8f0', // Tailwind gray-300
+                            },
+                            yaxis: {
+                                title: 'Crack Width (units)',
+                                gridcolor: '#e2e8f0',
+                            },
+                            margin: { l: 0, r: 0, b: 30, t: 0 }, // Adjusted margins
+                            paper_bgcolor: '#f7fafc', // Tailwind gray-100
+                            plot_bgcolor: '#f7fafc',
+                            legend: {
+                                x: 0.5,
+                                xanchor: 'center',
+                                y: -0.3, // Adjusted legend position
+                                orientation: 'h'
+                            }
+                        };
+
+                        const config = {
+                            responsive: true // Make the plot responsive to container size
+                        };
+
+                        Plotly.newPlot(plotContainer, [trace1, trace2], layout, config);
+                    })
+                    // 4. The .catch() block will execute if any error was thrown in the chain above.
+                    .catch(error => {
+                        console.error("Failed to plot wellbore data:", error);
+                        plotContainer.innerHTML = `<p class="text-center text-red-600">Could not load plot: ${error.message}</p>`;
+
+                        //!!!!!!!
+                        stopPlotPolling(); 
+                    });
+            }
+
+            <!-- const defaultTrameUrl = `http://${window.location.hostname}/trame/`;  -->
+            
+            if (trameFrame && defaultTrameUrl) {
+               trameFrame.src = defaultTrameUrl;
+               console.log("Initial Trame viewer iframe src set to: " + defaultTrameUrl);
+            } else if (trameFrame) {
+                console.log("Could not determine Trame URL, iframe src remains 'about:blank' initially.");
+            }
+
+
+            // --- STEP 3: START the new polling loop when the page loads ---
+            updateStatus(); // Run once immediately for instant feedback
+            setInterval(updateStatus, 3000); // Then, repeat every 3 seconds
+
+
+        });
+    </script>
+</body>
+</html>
